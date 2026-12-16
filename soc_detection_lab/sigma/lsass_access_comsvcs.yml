@@ -1,0 +1,20 @@
+title: LSASS Access Through Comsvcs.dll
+id: 8b2d4e71-1c9a-4f36-a5d8-2e7f6c0b9a13
+status: experimental
+description: Detects rundll32 accessing LSASS with comsvcs.dll in the call trace
+date: 2026-12-16
+tags:
+    - attack.credential-access
+    - attack.t1003.001
+logsource:
+    product: windows
+    category: process_access
+detection:
+    selection:
+        SourceImage|endswith: '\rundll32.exe'
+        TargetImage|endswith: '\lsass.exe'
+        CallTrace|contains: 'comsvcs.dll'
+    condition: selection
+falsepositives:
+    - Rare, investigate every hit
+level: critical

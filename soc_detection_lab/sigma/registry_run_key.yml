@@ -1,0 +1,20 @@
+title: Registry Run Key Persistence
+id: c47a9e05-7b13-4d2c-8f6e-91d3a5b8e270
+status: experimental
+description: Detects a value written to a Run or RunOnce registry key
+date: 2026-12-16
+tags:
+    - attack.persistence
+    - attack.t1547.001
+logsource:
+    product: windows
+    category: registry_set
+detection:
+    selection:
+        TargetObject|contains:
+            - '\CurrentVersion\Run\'
+            - '\CurrentVersion\RunOnce\'
+    condition: selection
+falsepositives:
+    - Legitimate software that starts at logon
+level: medium
