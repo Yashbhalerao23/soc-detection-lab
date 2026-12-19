@@ -1,6 +1,6 @@
 # SOC Detection Home Lab using Splunk
 
-A home lab where I simulated attacks on Windows and Linux systems, detected them in Splunk and mapped them to MITRE ATT&CK.
+A home lab where I simulated attacks on Windows and Linux systems, detected them in Splunk, mapped them to MITRE ATT&CK and turned one detection into a scheduled alert.
 
 ## Lab Architecture
 
@@ -14,6 +14,14 @@ A home lab where I simulated attacks on Windows and Linux systems, detected them
 | Web and Linux | IIS access logs, authentication logs |
 | Network | pfSense firewall logs |
 | Tools | Splunk (SPL), Atomic Red Team, Gobuster, Hydra |
+
+## Network and Firewall Logging
+
+pfSense (virtual machine) sends its firewall logs by syslog to 10.1.1.100, and the logs are collected in Splunk. They are used for the DNS sweep detection. See the [pfSense setup](soc_detection_lab/architecture/pfsense-setup.md).
+
+![pfSense remote logging](soc_detection_lab/screenshots/pfsense-remote-logging.png)
+
+![pfSense LAN rules](soc_detection_lab/screenshots/pfsense-lan-rules.png)
 
 ## Detections
 
@@ -32,7 +40,13 @@ A home lab where I simulated attacks on Windows and Linux systems, detected them
 | 11 | [Web directory brute force](soc_detection_lab/detections/11-web-directory-bruteforce.md) | T1595.003 | Reconnaissance |
 | 12 | [SSH brute force (password guessing)](soc_detection_lab/detections/12-ssh-bruteforce.md) | T1110.001 | Credential Access |
 
-Each detection page has the test command, SPL query, finding and screenshots.
+Each detection page has the test command, SPL query, finding, limitations where I found them, and screenshots.
+
+## Scheduled Alert
+
+The SSH brute force detection is saved as a scheduled Splunk alert. It fired and was verified in Triggered Alerts. The page also lists its limitations.
+
+[View the alert](soc_detection_lab/alerts/README.md)
 
 ## Sigma Rules
 
@@ -53,10 +67,19 @@ More views: [MITRE and alerts](soc_detection_lab/screenshots/dashboard-mitre-ale
 
 [LSASS memory access investigation](soc_detection_lab/reports/incident-lsass.md)
 
+## Known Limitations
+
+- My Splunk Cloud trial expired and the lab data is gone, so the screenshots are the evidence. The repo holds the queries and write-ups, not the logs.
+- Some detections are tailored to my Atomic Red Team tests and are not production-ready. Detection pages note specific limits.
+- Only one detection (SSH brute force) is set up as a scheduled alert. The other 11 are manual searches.
+- Detections use different index names (for example main, sysmon, wineventlog, linux), based on where each source was stored during testing.
+
 ## Next Improvements
 
+- Rebuild the lab and turn more detections into scheduled alerts, then verify that each one fires.
+- Add throttling to the alerts.
 - Reduce alert noise from Credential Manager and Defender events.
 - Add a short time window to the brute force panel.
-- Turn key searches into scheduled alerts.
+- Add two threat hunts (rare parent-child processes and DNS beaconing).
 
 *All testing was done only on my own lab machines.*
