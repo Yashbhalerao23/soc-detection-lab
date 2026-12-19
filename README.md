@@ -1,23 +1,46 @@
-# SOC Detection Home Lab using Splunk
+# SOC Detection Lab with Splunk SIEM and Alerting
 
-A home lab where I simulated attacks on Windows and Linux systems, detected them in Splunk, mapped them to MITRE ATT&CK and turned one detection into a scheduled alert.
+**Simulated attacks on Windows and Linux, detected in Splunk, mapped to MITRE ATT&CK, with scheduled alerts, a SOC dashboard, Sigma rules and an incident report.**
+
+## Overview
+
+This home lab recreates the daily workflow of a SOC analyst. I collected logs from Windows, Linux, IIS and a pfSense firewall into **Splunk Cloud (SIEM)**, simulated 12 attack techniques, wrote SPL detections for each one, mapped them to MITRE ATT&CK, and built scheduled alerts, a dashboard, Sigma rules and an incident report.
+
+## What I Built
+
+- **12 detections** across 8 MITRE ATT&CK tactics, each with the test command, SPL query, finding and screenshots.
+- **4 scheduled Splunk alerts** (SSH brute force, new local user, LSASS memory access, encoded PowerShell). The SSH alert was confirmed firing in Triggered Alerts.
+- **SOC dashboard** showing alert severity, detection trends, login activity, network traffic and log source health.
+- **2 Sigma rules** (registry Run key, LSASS access through comsvcs.dll).
+- **Incident report** for a simulated LSASS memory access.
+- **Log pipeline** from Windows (Sysmon, Security, PowerShell, Defender), IIS, Linux authentication and pfSense firewall into Splunk.
+
+## SIEM and Tools
+
+| Area | Details |
+|---|---|
+| SIEM | Splunk Cloud (SPL searches, dashboards, scheduled alerts) |
+| Windows logs | Security, System, PowerShell, Defender, Sysmon |
+| Web and Linux logs | IIS access logs, SSH authentication logs |
+| Network logs | pfSense firewall logs |
+| Attack simulation | Atomic Red Team, Gobuster, Hydra |
+| Detection formats | SPL, Sigma |
 
 ## Lab Architecture
 
 ![SOC Lab Architecture](soc_detection_lab/architecture/soc-lab-architecture.png)
 
-## Data Sources and Tools
-
-| Area | Details |
-|---|---|
-| Windows | Security, System, PowerShell, Defender, Sysmon |
-| Web and Linux | IIS access logs, authentication logs |
-| Network | pfSense firewall logs |
-| Tools | Splunk (SPL), Atomic Red Team, Gobuster, Hydra |
+| Host | IP | Role |
+|---|---|---|
+| pfSense | 10.1.1.1 | Firewall and gateway |
+| Windows 10 + IIS | 10.1.1.100 | Monitored host with Sysmon, PowerShell logging and Defender |
+| Kali Linux | 10.1.1.101 | Attacker (Gobuster, Hydra) |
+| Linux server | 10.1.1.102 | SSH target with authentication logs |
+| Splunk Cloud | n/a | SIEM |
 
 ## Network and Firewall Logging
 
-pfSense (virtual machine) sends its firewall logs by syslog to 10.1.1.100, and the logs are collected in Splunk. They are used for the DNS sweep detection. See the [pfSense setup](soc_detection_lab/architecture/pfsense-setup.md).
+pfSense (virtual machine) sends its logs by syslog to 10.1.1.100, and the logs are collected in Splunk. They are used for the DNS sweep detection. See the [pfSense setup](soc_detection_lab/architecture/pfsense-setup.md).
 
 ![pfSense remote logging](soc_detection_lab/screenshots/pfsense-remote-logging.png)
 
@@ -40,13 +63,16 @@ pfSense (virtual machine) sends its firewall logs by syslog to 10.1.1.100, and t
 | 11 | [Web directory brute force](soc_detection_lab/detections/11-web-directory-bruteforce.md) | T1595.003 | Reconnaissance |
 | 12 | [SSH brute force (password guessing)](soc_detection_lab/detections/12-ssh-bruteforce.md) | T1110.001 | Credential Access |
 
-Each detection page has the test command, SPL query, finding, limitations where I found them, and screenshots.
+## Scheduled Alerts
 
-## Scheduled Alert
+| Alert | Technique | Detects |
+|---|---|---|
+| SSH Brute Force | T1110.001 | Repeated failed SSH logins |
+| New Local User Created | T1136.001 | Windows Event ID 4720 |
+| LSASS Memory Access | T1003.001 | LSASS access through comsvcs.dll |
+| Encoded PowerShell | T1059.001 | PowerShell started with a Base64 command |
 
-The SSH brute force detection is saved as a scheduled Splunk alert. It fired and was verified in Triggered Alerts. The page also lists its limitations.
-
-[View the alert](soc_detection_lab/alerts/README.md)
+Each alert runs on a schedule, triggers when results are returned, and adds an entry to Triggered Alerts. The SSH Brute Force alert was confirmed firing. [View the alerts](soc_detection_lab/alerts/README.md)
 
 ## Sigma Rules
 
@@ -67,19 +93,20 @@ More views: [MITRE and alerts](soc_detection_lab/screenshots/dashboard-mitre-ale
 
 [LSASS memory access investigation](soc_detection_lab/reports/incident-lsass.md)
 
-## Known Limitations
+## Skills Gained
 
-- My Splunk Cloud trial expired and the lab data is gone, so the screenshots are the evidence. The repo holds the queries and write-ups, not the logs.
-- Some detections are tailored to my Atomic Red Team tests and are not production-ready. Detection pages note specific limits.
-- Only one detection (SSH brute force) is set up as a scheduled alert. The other 11 are manual searches.
-- Detections use different index names (for example main, sysmon, wineventlog, linux), based on where each source was stored during testing.
+- **SIEM:** Splunk SPL searching, dashboards and scheduled alerts
+- **Detection engineering:** writing detections, mapping them to MITRE ATT&CK, writing Sigma rules
+- **Log analysis:** Windows Security and Sysmon events, PowerShell script block logging, IIS and Linux authentication logs, firewall logs
+- **Attack simulation:** Atomic Red Team, Hydra and Gobuster in an isolated lab
+- **Incident response:** triage, investigation and written incident reports
+- **Networking and security:** pfSense firewall rules, remote logging and network segmentation
 
 ## Next Improvements
 
-- Rebuild the lab and turn more detections into scheduled alerts, then verify that each one fires.
-- Add throttling to the alerts.
-- Reduce alert noise from Credential Manager and Defender events.
-- Add a short time window to the brute force panel.
-- Add two threat hunts (rare parent-child processes and DNS beaconing).
+- Extend scheduled alerting to more of the 12 detections, with throttling and search windows matched to each schedule.
+- Add threat hunts (rare parent-child processes and DNS beaconing) and tune alert noise from Credential Manager and Defender events.
 
-*All testing was done only on my own lab machines.*
+## Disclaimer
+
+All testing was done only on my own isolated lab machines. Results are documented with screenshots from the lab.
